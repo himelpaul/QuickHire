@@ -80,9 +80,9 @@ export default function JobBoard({ initialJobs, initialFilters }: JobBoardProps)
 
       <div className="wrap py-10">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p aria-live="polite" className="font-display text-2xl font-bold">
+          <h2 aria-live="polite" className="text-2xl">
             {plural(jobs.length, "job")}
-          </p>
+          </h2>
           <fieldset className="flex gap-1">
             <legend className="sr-only">Sort by</legend>
             {[
@@ -119,7 +119,7 @@ export default function JobBoard({ initialJobs, initialFilters }: JobBoardProps)
           <JobList jobs={jobs} />
         ) : (
           <div className="border-y border-line py-12">
-            <h2 className="text-2xl">Nothing matches that yet</h2>
+            <h3 className="text-2xl">Nothing matches that yet</h3>
             <p className="mt-2 text-muted">
               Try a shorter word, or fewer filters.
             </p>
