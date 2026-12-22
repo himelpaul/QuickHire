@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anek-bangla/standard.css";
+@import "@fontsource/hind-siliguri/400.css";
+@import "@fontsource/hind-siliguri/500.css";
+@import "@fontsource/hind-siliguri/600.css";
+
+@theme {
+  --font-sans: "Hind Siliguri", system-ui, sans-serif;
+  --font-display: "Anek Bangla Variable", "Hind Siliguri", system-ui, sans-serif;
+
+  --color-brand: #4640de;
+  --color-brand-dark: #322cb0;
+  --color-brand-tint: #ecebfc;
+  --color-marigold: #ffb836;
+  --color-ink: #1d1b45;
+  --color-muted: #5d5b80;
+  --color-line: #dcdcee;
+  --color-wash: #f5f5fc;
+  --color-leaf: #17724f;
+  --color-rust: #b83a1e;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 2rem;
+  }
+  body {
+    @apply bg-white font-sans text-[1.0625rem] leading-relaxed text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold text-balance;
+    line-height: 1.12;
+  }
+  button,
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-marigold);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[72rem] px-5 sm:px-8;
+  }
+  .button {
+    @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-brand px-6 py-2.5 font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-wait disabled:opacity-70;
+  }
+  .button-ink {
+    @apply bg-ink hover:bg-brand-dark;
+  }
+  .text-link {
+    @apply font-semibold text-brand underline decoration-brand/30 decoration-2 underline-offset-4 transition-colors hover:decoration-brand;
+  }
+  .field {
+    @apply w-full rounded-lg border border-[#a9a8c6] bg-white px-3.5 py-2.5 text-ink placeholder:text-[#77759a] hover:border-ink focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/25;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-rust;
+  }
+  select.field {
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%231d1b45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
+    background-position: right 0.9rem center;
+  }
+}
+
+/* Job rows slide to their new place when a filter changes. The rest of the
+   page stays put, so only the rows are animated. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* The line under each answer in the hero is drawn once, when the page opens. */
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+.draw {
+  transform-origin: left;
+  animation: draw 600ms cubic-bezier(0.3, 0.7, 0.2, 1) 250ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-group(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

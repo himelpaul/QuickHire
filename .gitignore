@@ -9,9 +9,9 @@ node_modules/
 !.yarn/versions
 
 # ── Next.js ───────────────────────────────────────────────────────────
-frontend/.next/
-frontend/out/
-frontend/.vercel
+.next/
+out/
+.vercel
 
 # ── Build outputs ─────────────────────────────────────────────────────
 build/
@@ -38,7 +38,7 @@ Thumbs.db
 
 # ── TypeScript ────────────────────────────────────────────────────────
 *.tsbuildinfo
-frontend/next-env.d.ts
+next-env.d.ts
 
 # ── Testing ───────────────────────────────────────────────────────────
 coverage/

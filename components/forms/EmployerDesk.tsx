@@ -1,0 +1,237 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { TextField } from "@/components/ui/Field";
+import { ApiError, deleteJob, getApplications, getJobs } from "@/lib/api";
+import { browserStore, useBrowserStore } from "@/lib/browser-store";
+import { closingLabel, formatDay, plural } from "@/lib/format";
+import type { Application, Job, Storage } from "@/lib/types";
+import { useVisibleJobs } from "@/lib/use-jobs";
+import JobForm from "./JobForm";
+
+interface EmployerDeskProps {
+  initialJobs: Job[];
+  storage: Storage;
+}
+
+/** With a database the page opens with the admin key. The demo is open to all. */
+export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps) {
+  const [adminKey, setAdminKey] = useState("");
+  const [received, setReceived] = useState<Application[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  async function unlock(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const key = String(new FormData(event.currentTarget).get("adminKey") ?? "");
+    try {
+      setReceived(await getApplications(key));
+      setAdminKey(key);
+    } catch (reason) {
+      setError((reason as Error).message);
+    }
+  }
+
+  if (storage === "mongo" && !adminKey) {
+    return (
+      <form onSubmit={unlock} className="wrap max-w-md space-y-4 py-12 sm:mx-auto">
+        <TextField
+          name="adminKey"
+          label="Admin key"
+          type="password"
+          autoComplete="off"
+          error={error ?? undefined}
+        />
+        <button type="submit" className="button">
+          Open the employer page
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <Desk
+      initialJobs={initialJobs}
+      storage={storage}
+      adminKey={adminKey}
+      received={received}
+    />
+  );
+}
+
+function Desk({
+  initialJobs,
+  storage,
+  adminKey,
+  received,
+}: EmployerDeskProps & { adminKey: string; received: Application[] }) {
+  const [serverJobs, setServerJobs] = useState(initialJobs);
+  const [error, setError] = useState<string | null>(null);
+  const [published, setPublished] = useState<Job | null>(null);
+  const browser = useBrowserStore();
+  const jobs = useVisibleJobs(serverJobs);
+  const sample = storage === "sample";
+  const applications = sample ? browser.applications : received;
+
+  const refresh = useCallback(async () => {
+    if (!sample) setServerJobs(await getJobs());
+  }, [sample]);
+
+  async function onPublished(job: Job) {
+    if (sample) browserStore.addJob(job);
+    setPublished(job);
+    await refresh();
+  }
+
+  async function remove(job: Job) {
+    setError(null);
+    try {
+      await deleteJob(job._id, adminKey);
+      if (sample) browserStore.removeJob(job._id);
+      if (published?._id === job._id) setPublished(null);
+      await refresh();
+    } catch (reason) {
+      setError((reason as ApiError).message);
+    }
+  }
+
+  return (
+    <div className="wrap grid gap-14 py-10 sm:py-14 lg:grid-cols-[1fr_26rem] lg:gap-16">
+      <section aria-labelledby="board" className="min-w-0 max-lg:order-2">
+        <h2 id="board" className="text-3xl">
+          {plural(jobs.length, "job")} on the board
+        </h2>
+        {error && (
+          <p role="alert" className="mt-3 font-medium text-rust">
+            {error}
+          </p>
+        )}
+        <ul className="mt-5 border-t border-line">
+          {jobs.map((job) => (
+            <PostedJob
+              key={job._id}
+              job={job}
+              applications={applications.filter((item) => item.jobId === job._id)}
+              onRemove={() => remove(job)}
+            />
+          ))}
+        </ul>
+        {browser.removedIds.length > 0 && (
+          <button
+            type="button"
+            onClick={browserStore.restoreJobs}
+            className="text-link mt-5"
+          >
+            Bring back {plural(browser.removedIds.length, "sample job")} you took down
+          </button>
+        )}
+      </section>
+
+      <section aria-labelledby="post">
+        <h2 id="post" className="text-3xl">
+          Post a job
+        </h2>
+        {published && (
+          <p role="status" className="mt-4 border-l-4 border-leaf bg-[#e8f6ef] px-4 py-3">
+            Published.{" "}
+            <Link href={`/jobs/${published._id}`} className="text-link">
+              See “{published.title}”
+            </Link>
+          </p>
+        )}
+        <JobForm adminKey={adminKey} onPublished={onPublished} />
+      </section>
+    </div>
+  );
+}
+
+function PostedJob({
+  job,
+  applications,
+  onRemove,
+}: {
+  job: Job;
+  applications: Application[];
+  onRemove: () => Promise<void>;
+}) {
+  const [asking, setAsking] = useState(false);
+
+  useEffect(() => {
+    if (!asking) return;
+    const cancel = (event: KeyboardEvent) =>
+      event.key === "Escape" && setAsking(false);
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [asking]);
+
+  return (
+    <li className="border-b border-line py-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0 flex-1 basis-60">
+          <h3 className="text-xl break-words">
+            <Link
+              href={`/jobs/${job._id}`}
+              className="decoration-marigold decoration-3 underline-offset-4 hover:underline"
+            >
+              {job.title}
+            </Link>
+          </h3>
+          <p suppressHydrationWarning className="text-muted">
+            {job.company}, {job.location}. {closingLabel(job.deadline)}
+          </p>
+        </div>
+        {asking ? (
+          <p className="flex gap-4 font-medium">
+            <button type="button" autoFocus onClick={onRemove} className="text-rust underline underline-offset-4">
+              Yes, take it down
+            </button>
+            <button
+              type="button"
+              onClick={() => setAsking(false)}
+              className="underline underline-offset-4"
+            >
+              Keep it
+            </button>
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            aria-label={`Take down ${job.title} at ${job.company}`}
+            className="font-medium text-muted underline underline-offset-4 hover:text-rust"
+          >
+            Take down
+          </button>
+        )}
+      </div>
+      {applications.length > 0 && (
+        <details className="mt-3">
+          <summary className="font-semibold text-brand">
+            {plural(applications.length, "application")}
+          </summary>
+          <ul className="mt-2 space-y-4 border-l-3 border-line pl-4">
+            {applications.map((item) => (
+              <li key={item._id} className="break-words">
+                <p className="font-semibold">{item.name}</p>
+                <p className="text-muted">
+                  {item.email}, sent on {formatDay(item.createdAt)}.{" "}
+                  <a
+                    href={item.resumeLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-link"
+                  >
+                    Open CV
+                  </a>
+                </p>
+                {item.coverNote && (
+                  <p className="mt-1 whitespace-pre-line">{item.coverNote}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}

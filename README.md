@@ -1,201 +1,77 @@
 # QuickHire
 
-> A simple, full-stack job board
+A job board for Bangladesh. Pick a kind of work and a place, see the pay and the closing date before you open anything, and apply on the same page.
 
-**Live Demo → [https://quickhire-jobs.vercel.app](https://quickhire-jobs.vercel.app/)**
+**Live: [quickhire-jobs.vercel.app](https://quickhire-jobs.vercel.app)**
 
-Users can browse job listings, search & filter by keyword / category / location, view full job details, and submit applications. A basic admin panel lets you post and delete job listings.
+## What it does
 
----
+- **Find:** the home page is a sentence, "Find me _design_ work _in Dhaka_". Change either part and the list under it changes too.
+- **Search:** `/jobs` searches titles and companies as you type, with filters for kind of work, place and hours, and sorting by newest or closing date. The search is kept in the address, so it can be shared.
+- **Apply:** every job has its application form beside it. The API checks each field and the message shows up next to the one that needs fixing.
+- **My applications:** the jobs you applied to from this browser, with dates.
+- **For employers:** `/admin` posts a job, takes one down and shows who applied.
 
-## Features
+## How it's built
 
-| Area              | What's included                                                              |
-| ----------------- | ---------------------------------------------------------------------------- |
-| **Job Listings**  | List all jobs · live search by title/company · filter by category & location |
-| **Job Detail**    | Full description · company · location · job type · category                  |
-| **Apply**         | Name · email · resume link (URL) · cover note — fully validated              |
-| **Admin Panel**   | `/admin` — post new jobs · delete existing jobs                              |
-| **Responsive UI** | Mobile-first layout with Tailwind CSS                                        |
-| **Validation**    | Server-side validation on all endpoints (express-validator)                  |
-
----
-
-## Tech Stack
-
-| Layer    | Technology                            |
-| -------- | ------------------------------------- |
-| Frontend | Next.js 16, React 19, Tailwind CSS v4 |
-| Backend  | Node.js, Express 5, express-validator |
-| Database | MongoDB (Mongoose)                    |
-
----
-
-## Project Structure
+| Part     | Made with                                           |
+| -------- | --------------------------------------------------- |
+| Website  | Next.js 16, React 19, TypeScript, Tailwind CSS 4    |
+| API      | Node.js, Express 5, express-validator               |
+| Database | MongoDB with Mongoose (optional, see below)         |
+| Tests    | Node's own test runner                              |
 
 ```
-quickhire/
-├── backend/
-│   ├── config/            # MongoDB connection
-│   ├── controllers/       # Business logic (jobs, applications)
-│   ├── middleware/        # Error handler · 404 · validation chains
-│   ├── models/            # Mongoose models (Job, Application)
-│   ├── routes/            # Express routers
-│   ├── utils/             # asyncHandler, apiResponse helpers
-│   └── server.js          # Entry point
-│
-└── frontend/
-    ├── app/
-    │   ├── page.tsx               # Homepage
-    │   ├── jobs/page.tsx          # Job listings (search + filter)
-    │   ├── jobs/[id]/page.tsx     # Job detail + Apply form
-    │   └── admin/page.tsx         # Admin panel
-    ├── components/
-    │   ├── forms/                 # AdminJobForm · ApplyForm · NewsletterForm
-    │   ├── jobs/                  # JobCard · JobDetailView · SearchBar
-    │   ├── layout/                # Navbar · Footer
-    │   ├── sections/              # Hero · FeaturedJobs · Category · CTA …
-    │   └── ui/                    # Button · Badge · Input · Spinner · EmptyState
-    ├── hooks/                     # useJobs
-    └── lib/                       # api.ts · constants.ts · utils.ts
+app/          pages
+components/   jobs, forms, layout and small UI parts
+lib/          API client, formatting, and what's saved in the browser
+pages/api/    mounts the Express app inside Next.js
+server/       the API: routes, controllers, validation, models, storage
 ```
 
----
+The Express app runs inside the Next.js project, so the site and its API are one deployment on one address. `node server/index.js` runs the API alone.
 
-## API Endpoints
+Search, filtering and sorting happen on the server. Their rules live in `server/utils/filterJobs.js`.
 
-### Jobs
+## Run it
 
-| Method   | Endpoint        | Description                                                   |
-| -------- | --------------- | ------------------------------------------------------------- |
-| `GET`    | `/api/jobs`     | List all jobs — supports `?search=` `?category=` `?location=` |
-| `GET`    | `/api/jobs/:id` | Get single job                                                |
-| `POST`   | `/api/jobs`     | Create a job _(admin)_                                        |
-| `DELETE` | `/api/jobs/:id` | Delete a job _(admin)_                                        |
-
-### Applications
-
-| Method | Endpoint            | Description                  |
-| ------ | ------------------- | ---------------------------- |
-| `POST` | `/api/applications` | Submit application for a job |
-
----
-
-## Data Models
-
-### Job
-
-```js
-{
-  title:       String,   // required
-  company:     String,   // required
-  location:    String,   // required
-  category:    String,   // required
-  description: String,   // required
-  type:        String,   // "Full Time" | "Part Time" | "Remote" | "Internship" | "Contract"
-  createdAt:   Date,
-  updatedAt:   Date,
-}
-```
-
-### Application
-
-```js
-{
-  jobId:      ObjectId,  // ref -> Job (required)
-  name:       String,    // required
-  email:      String,    // required · must be valid email
-  resumeLink: String,    // required · must be valid URL
-  coverNote:  String,    // optional
-  createdAt:  Date,
-}
-```
-
----
-
-## Running Locally
-
-### Prerequisites
-
-- Node.js v18+
-- MongoDB — local instance **or** free [MongoDB Atlas](https://cloud.mongodb.com) cluster
-
----
-
-### 1. Clone
+You need Node.js 20 or newer.
 
 ```bash
-git clone https://github.com/himelpaul/quickhire.git
-cd quickhire
-```
-
----
-
-### 2. Backend
-
-```bash
-cd backend
+git clone https://github.com/himelpaul/QuickHire.git
+cd QuickHire
 npm install
-```
-
-Create `backend/.env`:
-
-```env
-PORT=5000
-MONGO_URI=mongodb://localhost:27017/quickhire
-FRONTEND_URL=http://localhost:3000
-```
-
-```bash
-npm run dev     # hot-reload with nodemon
-# or
-npm start       # production
-```
-
-API runs at `http://localhost:5000`
-
----
-
-### 3. Frontend
-
-```bash
-cd frontend
-npm install
-```
-
-Create `frontend/.env.local`:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
-```
-
-```bash
 npm run dev
 ```
 
-App runs at `http://localhost:3000`
+Open http://localhost:3000. Nothing else is needed: without a database the board shows sample jobs.
 
----
+```bash
+npm test        # API tests
+npm run lint
+npm run build
+```
 
-## Environment Variables
+## Two ways to store jobs
 
-### `backend/.env`
+**Sample board (default, and what the live site uses).** The companies and jobs in `server/data/sampleJobs.js` are made up. The API checks everything it receives but keeps nothing. Jobs you post and applications you send stay in your own browser, so anyone can try the employer page without changing the board for others.
 
-| Variable       | Description               | Example                               |
-| -------------- | ------------------------- | ------------------------------------- |
-| `PORT`         | Express server port       | `5000`                                |
-| `MONGO_URI`    | MongoDB connection string | `mongodb://localhost:27017/quickhire` |
-| `FRONTEND_URL` | Allowed CORS origin       | `http://localhost:3000`               |
+**MongoDB.** Copy `.env.example` to `.env.local` and set both values:
 
-### `frontend/.env.local`
+| Variable    | What it's for                                                    |
+| ----------- | ---------------------------------------------------------------- |
+| `MONGO_URI` | Connection string. Jobs and applications are then saved for good |
+| `ADMIN_KEY` | Opens `/admin`. Without it, nobody can post, delete or read applications |
 
-| Variable              | Description          | Example                 |
-| --------------------- | -------------------- | ----------------------- |
-| `NEXT_PUBLIC_API_URL` | Backend API base URL | `http://localhost:5000` |
+## API
 
-## Validation Rules
+| Method   | Address             | What it does                                                                  |
+| -------- | ------------------- | ----------------------------------------------------------------------------- |
+| `GET`    | `/api/jobs`         | Lists jobs. Takes `search`, `category`, `location`, `type`, `sort=closing`    |
+| `GET`    | `/api/jobs/:id`     | One job                                                                       |
+| `POST`   | `/api/jobs`         | Publishes a job (admin)                                                       |
+| `DELETE` | `/api/jobs/:id`     | Takes a job down (admin)                                                      |
+| `POST`   | `/api/applications` | Sends an application                                                          |
+| `GET`    | `/api/applications` | Lists applications (admin)                                                    |
 
-- All required fields must be present
-- `email` must be a valid email address
-- `resumeLink` must be a valid URL (http / https)
-- Applying to a non-existent job returns `404`
+With MongoDB, admin requests need the key in an `x-admin-key` header. Every answer has the same shape: `{ success, message, data }`, plus `errors` by field when something needs fixing.
