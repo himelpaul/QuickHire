@@ -173,6 +173,7 @@ function Desk({
         <h2 id="post" className="text-3xl">
           Post a job
         </h2>
+        <JobForm adminKey={adminKey} onPublished={onPublished} />
         {published && (
           <p role="status" className="mt-4 border-l-4 border-leaf bg-[#e8f6ef] px-4 py-3">
             Published.{" "}
@@ -181,7 +182,6 @@ function Desk({
             </Link>
           </p>
         )}
-        <JobForm adminKey={adminKey} onPublished={onPublished} />
       </section>
     </div>
   );
