@@ -11,6 +11,9 @@ import type { Application, Job, Storage } from "@/lib/types";
 import { useVisibleJobs } from "@/lib/use-jobs";
 import JobForm from "./JobForm";
 
+/** Kept in memory only, so opening a job and coming back doesn't ask for it again. */
+let openedWith = "";
+
 interface EmployerDeskProps {
   initialJobs: Job[];
   storage: Storage;
@@ -21,8 +24,7 @@ interface EmployerDeskProps {
  * With a database that needs the admin key, and visitors get a look without it.
  */
 export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps) {
-  const [adminKey, setAdminKey] = useState("");
-  const [received, setReceived] = useState<Application[]>([]);
+  const [adminKey, setAdminKey] = useState(openedWith);
   const [error, setError] = useState<string | null>(null);
   const [examples] = useState(exampleApplications);
 
@@ -30,7 +32,8 @@ export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps
     event.preventDefault();
     const key = String(new FormData(event.currentTarget).get("adminKey") ?? "");
     try {
-      setReceived(await getApplications(key));
+      await getApplications(key);
+      openedWith = key;
       setAdminKey(key);
     } catch (reason) {
       setError((reason as Error).message);
@@ -80,12 +83,7 @@ export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps
   }
 
   return (
-    <Desk
-      initialJobs={initialJobs}
-      storage={storage}
-      adminKey={adminKey}
-      received={received}
-    />
+    <Desk initialJobs={initialJobs} storage={storage} adminKey={adminKey} />
   );
 }
 
@@ -93,9 +91,9 @@ function Desk({
   initialJobs,
   storage,
   adminKey,
-  received,
-}: EmployerDeskProps & { adminKey: string; received: Application[] }) {
+}: EmployerDeskProps & { adminKey: string }) {
   const [serverJobs, setServerJobs] = useState(initialJobs);
+  const [received, setReceived] = useState<Application[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<Job | null>(null);
   const browser = useBrowserStore();
@@ -103,23 +101,37 @@ function Desk({
   const sample = storage === "sample";
   const applications = sample ? browser.applications : received;
 
-  const refresh = useCallback(async () => {
-    if (!sample) setServerJobs(await getJobs());
-  }, [sample]);
+  const load = useCallback(
+    () => Promise.all([getJobs(), getApplications(adminKey)]),
+    [adminKey],
+  );
+  const show = ([latestJobs, latestApplications]: [Job[], Application[]]) => {
+    setServerJobs(latestJobs);
+    setReceived(latestApplications);
+  };
+
+  useEffect(() => {
+    if (sample) return;
+    load()
+      .then(show)
+      .catch((reason: Error) => setError(reason.message));
+  }, [sample, load]);
 
   async function onPublished(job: Job) {
-    if (sample) browserStore.addJob(job);
     setPublished(job);
-    await refresh();
+    if (sample) return browserStore.addJob(job);
+    await load()
+      .then(show)
+      .catch((reason: Error) => setError(reason.message));
   }
 
   async function remove(job: Job) {
     setError(null);
     try {
       await deleteJob(job._id, adminKey);
-      if (sample) browserStore.removeJob(job._id);
       if (published?._id === job._id) setPublished(null);
-      await refresh();
+      if (sample) browserStore.removeJob(job._id);
+      else show(await load());
     } catch (reason) {
       setError((reason as ApiError).message);
     }
