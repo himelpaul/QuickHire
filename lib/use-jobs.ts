@@ -20,7 +20,9 @@ export function useVisibleJobs(jobs: Job[], filters: JobFilters = {}): Job[] {
   const { search, category, location, type, sort } = filters;
 
   return useMemo(() => {
-    if (own.length === 0 && removedIds.length === 0) return jobs;
+    if (own.length === 0 && removedIds.length === 0) {
+      return filterJobs(jobs, { sort }) as Job[];
+    }
     const kept = jobs.filter((job) => !removedIds.includes(job._id));
     const mine = filterJobs(own, { search, category, location, type });
     return filterJobs([...mine, ...kept], { sort }) as Job[];
