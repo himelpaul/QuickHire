@@ -1,5 +1,5 @@
 // Invented companies and listings, so the board has something to search.
-// Dates are relative and turned into real ones in store/sampleStore.js.
+// Dates are relative and turned into real ones in utils/sampleDates.js.
 module.exports = [
   {
     _id: "product-designer-rickshaw-labs",

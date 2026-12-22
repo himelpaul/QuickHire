@@ -1,27 +1,17 @@
 const { randomUUID } = require("crypto");
 const sampleJobs = require("../data/sampleJobs");
 const { filterJobs } = require("../utils/filterJobs");
+const { withDates } = require("../utils/sampleDates");
 
-const DAY = 24 * 60 * 60 * 1000;
 const LOCAL_ID = /^local-/;
 
 /**
- * The board without a database. Listings come from server/data/sampleJobs.js,
- * with dates counted back from today so nothing on the board looks expired.
+ * The board without a database. Listings come from server/data/sampleJobs.js.
  *
  * Nothing sent here is kept on the server. New jobs and applications are
  * checked and handed back, and the browser that sent them keeps its own copy.
  */
-function currentJobs() {
-  const today = new Date();
-  today.setUTCHours(3, 0, 0, 0);
-
-  return sampleJobs.map(({ postedDaysAgo, closesInDays, ...job }) => ({
-    ...job,
-    createdAt: new Date(today.getTime() - postedDaysAgo * DAY).toISOString(),
-    deadline: new Date(today.getTime() + closesInDays * DAY).toISOString(),
-  }));
-}
+const currentJobs = () => sampleJobs.map(withDates);
 
 const stamp = (data) => ({
   ...data,

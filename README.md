@@ -18,7 +18,7 @@ A job board for Bangladesh. Pick a kind of work and a place, see the pay and the
 | -------- | --------------------------------------------------- |
 | Website  | Next.js 16, React 19, TypeScript, Tailwind CSS 4    |
 | API      | Node.js, Express 5, express-validator               |
-| Database | MongoDB with Mongoose (optional, see below)         |
+| Database | MongoDB with Mongoose                               |
 | Tests    | Node's own test runner                              |
 
 ```
@@ -44,7 +44,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Nothing else is needed: without a database the board shows sample jobs.
+Open http://localhost:3000. Without a database the board shows sample jobs, so nothing else is needed.
 
 ```bash
 npm test        # API tests
@@ -54,14 +54,20 @@ npm run build
 
 ## Two ways to store jobs
 
-**Sample board (default, and what the live site uses).** The companies and jobs in `server/data/sampleJobs.js` are made up. The API checks everything it receives but keeps nothing. Jobs you post and applications you send stay in your own browser, so anyone can try the employer page without changing the board for others.
+**MongoDB (what the live site uses).** Copy `.env.example` to `.env.local` and set both values:
 
-**MongoDB.** Copy `.env.example` to `.env.local` and set both values:
+| Variable      | What it's for                                                            |
+| ------------- | ------------------------------------------------------------------------ |
+| `MONGODB_URI` | Connection string. Jobs and applications are then saved for good         |
+| `ADMIN_KEY`   | Opens `/admin`. Without it, nobody can post, delete or read applications |
 
-| Variable    | What it's for                                                    |
-| ----------- | ---------------------------------------------------------------- |
-| `MONGO_URI` | Connection string. Jobs and applications are then saved for good |
-| `ADMIN_KEY` | Opens `/admin`. Without it, nobody can post, delete or read applications |
+An empty database fills itself with the sample jobs from `server/data/sampleJobs.js`. `npm run seed` puts back any you took down. Visitors without the key see the employer page with example applicants and can't change anything.
+
+If the database can't be reached, the board shows the sample jobs and applications are refused with a clear message, never lost silently. `vercel.json` asks for the job list once a day, because a free Atlas cluster is paused after 30 days without connections.
+
+**Sample board (when no database is set).** The API checks everything it receives but keeps nothing. Jobs you post and applications you send stay in your own browser.
+
+The companies and jobs are made up.
 
 ## API
 

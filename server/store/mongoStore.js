@@ -1,59 +1,89 @@
-const mongoose = require("mongoose");
-const connectDB = require("../config/db");
-const Job = require("../models/Job");
+const { connectDB, unavailable } = require("../config/db");
+const sampleJobs = require("../data/sampleJobs");
 const Application = require("../models/Application");
+const Job = require("../models/Job");
 const { filterJobs } = require("../utils/filterJobs");
+const { withDates } = require("../utils/sampleDates");
+const sampleStore = require("./sampleStore");
 
-const plain = (doc) => (doc ? JSON.parse(JSON.stringify(doc)) : null);
-const isId = (id) => mongoose.isValidObjectId(id);
+const plain = (doc) => JSON.parse(JSON.stringify(doc));
+
+/** Adds the sample jobs that aren't in the database and leaves the rest alone. */
+async function addSampleJobs() {
+  await connectDB();
+  const result = await Job.bulkWrite(
+    sampleJobs.map(({ _id, ...job }) => ({
+      updateOne: { filter: { _id }, update: { $setOnInsert: job }, upsert: true },
+    })),
+    { ordered: false },
+  );
+  return result.upsertedCount;
+}
+
+// A new database starts with the sample jobs, so there is nothing to set up.
+let filled = null;
+const fillEmptyBoard = async () => {
+  if (await Job.exists({})) return;
+  await addSampleJobs();
+};
+
+async function query(work) {
+  try {
+    await connectDB();
+    filled ??= fillEmptyBoard().catch((error) => {
+      filled = null;
+      throw error;
+    });
+    await filled;
+    return await work();
+  } catch (error) {
+    throw error.statusCode ? error : unavailable(error);
+  }
+}
 
 module.exports = {
   mode: "mongo",
+  addSampleJobs,
 
+  // A free database can be asleep. Visitors then get the sample jobs instead
+  // of an error, while anything that has to be saved is refused with a 503.
   async listJobs(filters = {}) {
-    await connectDB();
-    const query = {};
-    for (const field of ["category", "location", "type"]) {
-      if (typeof filters[field] === "string" && filters[field]) {
-        query[field] = filters[field];
-      }
+    try {
+      const jobs = await query(() => Job.find().lean());
+      return filterJobs(plain(jobs).map(withDates), filters);
+    } catch (error) {
+      console.error(error);
+      return sampleStore.listJobs(filters);
     }
-    const jobs = await Job.find(query).lean();
-    return filterJobs(plain(jobs), filters);
   },
 
   async getJob(id) {
-    if (!isId(id)) return null;
-    await connectDB();
-    return plain(await Job.findById(id).lean());
+    try {
+      const job = await query(() => Job.findById(String(id)).lean());
+      return job && withDates(plain(job));
+    } catch (error) {
+      const sample = await sampleStore.getJob(id);
+      if (!sample) throw error;
+      console.error(error);
+      return sample;
+    }
   },
 
-  async jobExists(id) {
-    if (!isId(id)) return false;
-    await connectDB();
-    return Boolean(await Job.exists({ _id: id }));
-  },
+  jobExists: async (id) =>
+    Boolean(await query(() => Job.exists({ _id: String(id) }))),
 
-  async createJob(data) {
-    await connectDB();
-    return plain(await Job.create(data));
-  },
+  createJob: async (data) => plain(await query(() => Job.create(data))),
 
-  async deleteJob(id) {
-    if (!isId(id)) return false;
-    await connectDB();
-    const job = await Job.findByIdAndDelete(id);
-    if (job) await Application.deleteMany({ jobId: id });
-    return Boolean(job);
-  },
+  deleteJob: (id) =>
+    query(async () => {
+      const job = await Job.findByIdAndDelete(String(id));
+      if (job) await Application.deleteMany({ jobId: job._id });
+      return Boolean(job);
+    }),
 
-  async createApplication(data) {
-    await connectDB();
-    return plain(await Application.create(data));
-  },
+  createApplication: async (data) =>
+    plain(await query(() => Application.create(data))),
 
-  async listApplications() {
-    await connectDB();
-    return plain(await Application.find().sort({ createdAt: -1 }).lean());
-  },
+  listApplications: async () =>
+    plain(await query(() => Application.find().sort({ createdAt: -1 }).lean())),
 };

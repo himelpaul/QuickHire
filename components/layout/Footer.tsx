@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { storage } from "@/lib/board";
 
 export default function Footer() {
   return (
@@ -8,9 +7,8 @@ export default function Footer() {
         <div className="max-w-md">
           <p className="font-display text-2xl font-bold text-white">QuickHire</p>
           <p className="mt-2">
-            A project by Himel Paul, from Dhaka.
-            {storage === "sample" &&
-              " The companies and jobs here are made up for the demo."}
+            A project by Himel Paul, from Dhaka. The companies and jobs here are
+            made up for the demo.
           </p>
         </div>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 font-medium text-white">

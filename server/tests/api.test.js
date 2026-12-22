@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-delete process.env.MONGO_URI;
+delete process.env.MONGODB_URI;
 const app = require("../app");
 
 let server;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { TextField } from "@/components/ui/Field";
 import { ApiError, deleteJob, getApplications, getJobs } from "@/lib/api";
 import { browserStore, useBrowserStore } from "@/lib/browser-store";
+import { exampleApplications } from "@/lib/example-applications";
 import { closingLabel, formatDay, plural } from "@/lib/format";
 import type { Application, Job, Storage } from "@/lib/types";
 import { useVisibleJobs } from "@/lib/use-jobs";
@@ -15,11 +16,15 @@ interface EmployerDeskProps {
   storage: Storage;
 }
 
-/** With a database the page opens with the admin key. The demo is open to all. */
+/**
+ * On the sample board anyone can post and take down, in their own browser.
+ * With a database that needs the admin key, and visitors get a look without it.
+ */
 export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps) {
   const [adminKey, setAdminKey] = useState("");
   const [received, setReceived] = useState<Application[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [examples] = useState(exampleApplications);
 
   async function unlock(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,18 +39,43 @@ export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps
 
   if (storage === "mongo" && !adminKey) {
     return (
-      <form onSubmit={unlock} className="wrap max-w-md space-y-4 py-12 sm:mx-auto">
-        <TextField
-          name="adminKey"
-          label="Admin key"
-          type="password"
-          autoComplete="off"
-          error={error ?? undefined}
-        />
-        <button type="submit" className="button">
-          Open the employer page
-        </button>
-      </form>
+      <div className="wrap grid gap-14 py-10 sm:py-14 lg:grid-cols-[1fr_26rem] lg:gap-16">
+        <section aria-labelledby="board" className="min-w-0 max-lg:order-2">
+          <h2 id="board" className="text-3xl">
+            {plural(initialJobs.length, "job")} on the board
+          </h2>
+          <p className="mt-2 text-muted">
+            The applicants shown here are examples. Real ones need the admin key.
+          </p>
+          <ul className="mt-5 border-t border-line">
+            {initialJobs.map((job) => (
+              <PostedJob
+                key={job._id}
+                job={job}
+                applications={examples.filter((item) => item.jobId === job._id)}
+              />
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="unlock">
+          <h2 id="unlock" className="text-3xl">
+            Run this board
+          </h2>
+          <form onSubmit={unlock} className="mt-5 space-y-4">
+            <TextField
+              name="adminKey"
+              label="Admin key"
+              type="password"
+              autoComplete="off"
+              hint="Opens posting, taking down and the real applications."
+              error={error ?? undefined}
+            />
+            <button type="submit" className="button">
+              Open the employer page
+            </button>
+          </form>
+        </section>
+      </div>
     );
   }
 
@@ -152,7 +182,8 @@ function PostedJob({
 }: {
   job: Job;
   applications: Application[];
-  onRemove: () => Promise<void>;
+  /** Left out where the list is only for looking at. */
+  onRemove?: () => Promise<void>;
 }) {
   const [asking, setAsking] = useState(false);
 
@@ -180,7 +211,7 @@ function PostedJob({
             {job.company}, {job.location}. {closingLabel(job.deadline)}
           </p>
         </div>
-        {asking ? (
+        {!onRemove ? null : asking ? (
           <p className="flex gap-4 font-medium">
             <button type="button" autoFocus onClick={onRemove} className="text-rust underline underline-offset-4">
               Yes, take it down
@@ -214,15 +245,19 @@ function PostedJob({
               <li key={item._id} className="break-words">
                 <p className="font-semibold">{item.name}</p>
                 <p className="text-muted">
-                  {item.email}, sent on {formatDay(item.createdAt)}.{" "}
-                  <a
-                    href={item.resumeLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-link"
-                  >
-                    Open CV
-                  </a>
+                  <span suppressHydrationWarning>
+                    {item.email}, sent on {formatDay(item.createdAt)}.
+                  </span>{" "}
+                  {item.resumeLink && (
+                    <a
+                      href={item.resumeLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link"
+                    >
+                      Open CV
+                    </a>
+                  )}
                 </p>
                 {item.coverNote && (
                   <p className="mt-1 whitespace-pre-line">{item.coverNote}</p>

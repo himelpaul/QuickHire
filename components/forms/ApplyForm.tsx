@@ -56,7 +56,7 @@ export default function ApplyForm({ job, storage }: { job: Job; storage: Storage
         <p className="mt-2">
           {storage === "sample"
             ? "This is a demo board, so your application is saved in this browser and wasn’t sent to anyone."
-            : `${job.company} now has your details and will write to ${sent.email}.`}
+            : `It’s saved with the job. ${job.company} is made up for this demo, so nobody will write back.`}
         </p>
         <Link href="/applications" className="text-link mt-3 inline-block">
           See my applications
@@ -110,11 +110,11 @@ export default function ApplyForm({ job, storage }: { job: Job; storage: Storage
       <button type="submit" disabled={sending} className="button w-full">
         {sending ? "Sending…" : "Send application"}
       </button>
-      {storage === "sample" && (
-        <p className="text-[0.95rem] text-muted">
-          This is a demo board. What you send is saved in this browser only.
-        </p>
-      )}
+      <p className="text-[0.95rem] text-muted">
+        {storage === "sample"
+          ? "This is a demo board. What you send is saved in this browser only."
+          : "This is a demo board, so please don’t send private details. What you send is saved, and only the person who runs the board can read it."}
+      </p>
     </form>
   );
 }

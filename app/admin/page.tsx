@@ -12,7 +12,7 @@ export default async function AdminPage() {
       <PageTitle title="For employers">
         {storage === "sample"
           ? "Post a job, take one down, and read who applied. This is a demo board, so only you see your changes."
-          : "Post a job, take one down, and read who applied."}
+          : "Post a job, take one down, and read who applied. Without the admin key you see an example."}
       </PageTitle>
       <EmployerDesk initialJobs={await listJobs()} storage={storage} />
     </>
