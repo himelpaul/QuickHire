@@ -40,7 +40,7 @@ export default function EmployerDesk({ initialJobs, storage }: EmployerDeskProps
   if (storage === "mongo" && !adminKey) {
     return (
       <div className="wrap grid gap-14 py-10 sm:py-14 lg:grid-cols-[1fr_26rem] lg:gap-16">
-        <section aria-labelledby="board" className="min-w-0 max-lg:order-2">
+        <section aria-labelledby="board" className="min-w-0">
           <h2 id="board" className="text-3xl">
             {plural(initialJobs.length, "job")} on the board
           </h2>
