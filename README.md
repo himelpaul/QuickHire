@@ -61,7 +61,7 @@ npm run build
 | `MONGODB_URI` | Connection string. Jobs and applications are then saved for good         |
 | `ADMIN_KEY`   | Opens `/admin`. Without it, nobody can post, delete or read applications |
 
-An empty database fills itself with the sample jobs from `server/data/sampleJobs.js`. `npm run seed` puts back any you took down. Visitors without the key see the employer page with example applicants and can't change anything.
+An empty database fills itself with the sample jobs from `server/data/sampleJobs.js`. `npm run seed` puts back any you took down. Vercel previews use a database of their own. Visitors without the key see the employer page with example applicants and can't change anything.
 
 If the database can't be reached, the board shows the sample jobs and applications are refused with a clear message, never lost silently. `vercel.json` asks for the job list once a day, because a free Atlas cluster is paused after 30 days without connections.
 
